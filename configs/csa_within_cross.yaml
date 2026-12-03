@@ -1,0 +1,53 @@
+# Within-study and cross-study baselines on the CSA benchmark (Partin et al., 2026 protocol).
+# Train on the source study's CSA split, early-stop on its val split, test on its test split,
+# and evaluate zero-shot on every target study's full data.
+
+data:
+  csa_dir: data/csa_data           # folder with x_data/, y_data/, splits/ (unzipped csa_data.zip)
+  cache_dir: cache                 # parsed omics are cached here as parquet (first load is slow)
+  metric: auc                      # normalised AUC over 1e-10..1e-4 M; lower = more sensitive
+  required_modalities: [ge, mut, cnv]   # pairs must have all of these (core-3, Ch. 3.3.3)
+
+modalities:                        # all statistics are fitted on training cell lines only
+  ge:   {file: cancer_gene_expression.tsv, genes: l1000}
+  mut:  {file: cancer_mutation_count.tsv, binarize: true, min_freq: 0.01, standardize: false}
+  cnv:  {file: cancer_copy_number.tsv, genes: "same_as:ge"}
+  # meth: {file: cancer_DNA_methylation.tsv, genes: "top_var:1000"}   # optional; partial coverage
+
+drugs:
+  ecfp: drug_ecfp4_nbits512.tsv
+  smiles: drug_SMILES.tsv
+  # mordred: drug_mordred.tsv
+
+experiment:
+  name: gdsc2_csa
+  source: GDSCv2                   # GDSCv2 or CTRPv2 (run both directions)
+  targets: [CTRPv2, GDSCv1, CCLE, gCSI]
+  split:
+    scheme: csa_official           # csa_official | cell_blind
+    ids: [0, 1, 2, 3, 4]           # CSA split indices (cell_blind: fold indices)
+    # n_folds: 5                   # cell_blind only
+    # val_frac: 0.1
+    # seed: 0
+    # strata_file: data/cell_tissue.tsv   # optional: two columns improve_sample_id, tissue
+  # debug_max_pairs: 5000          # uncomment for a quick smoke run
+
+models: [naive_drug_mean, naive_mean_effects, lgbm, xgboost, rf, uno, moli, late_fusion_att,
+         deepcdr, graphdrp, tcnns]
+
+train:                             # applied to every neural model (model_params override)
+  device: auto                     # cuda on the RTX 5050
+  seed: 0
+  max_epochs: 100
+  patience: 10
+  amp: true                        # bf16 autocast on CUDA
+
+model_params:                      # per-model overrides; see each model file for all options
+  rf: {max_train_rows: 150000}
+  # deepcdr: {modalities: [ge, mut, meth]}
+
+eval:
+  min_cells_per_drug: 10           # per-drug metrics only for drugs with >= 10 test cells
+  min_pairs_per_stratum: 50
+
+output_dir: results
