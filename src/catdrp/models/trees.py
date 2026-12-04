@@ -5,6 +5,7 @@ L1000 gene expression plus drug descriptors; here the drug block defaults to ECF
 """
 from __future__ import annotations
 
+import inspect
 import logging
 
 import numpy as np
@@ -56,8 +57,11 @@ class LGBMModel(_TreeModel):
             n_estimators=p["n_estimators"], learning_rate=p["learning_rate"], num_leaves=p["num_leaves"],
             subsample=p["subsample"], subsample_freq=p["subsample_freq"], colsample_bytree=p["colsample_bytree"],
             min_child_samples=p["min_child_samples"], n_jobs=p["n_jobs"], random_state=p["seed"], verbose=-1)
-        self.model.fit(X, y, sample_weight=w, eval_set=[(Xv, yv)],
-                       callbacks=[lgb.early_stopping(p["early_stopping_rounds"], verbose=False)])
+        # LightGBM >= 4.6 renamed eval_set to eval_X/eval_y; support both
+        val_kw = ({"eval_X": (Xv,), "eval_y": (yv,)} if "eval_X" in inspect.signature(self.model.fit).parameters
+                  else {"eval_set": [(Xv, yv)]})
+        self.model.fit(X, y, sample_weight=w, callbacks=[lgb.early_stopping(p["early_stopping_rounds"], verbose=False)],
+                       **val_kw)
         log.info("lgbm best iteration %s", self.model.best_iteration_)
         return self
 
@@ -81,6 +85,8 @@ class XGBModel(_TreeModel):
             early_stopping_rounds=p["early_stopping_rounds"])
         self.model.fit(X, y, sample_weight=w, eval_set=[(Xv, yv)], verbose=False)
         log.info("xgboost best iteration %s (device=%s)", self.model.best_iteration, device)
+        # Inputs are NumPy arrays on the CPU, so predict on the CPU: avoids the slow device-mismatch fallback
+        self.model.set_params(device="cpu")
         return self
 
 
