@@ -44,7 +44,7 @@ class _TreeModel(DRPModel):
 
 class LGBMModel(_TreeModel):
     name = "lgbm"
-    default_params = {**_TreeModel.default_params, "n_estimators": 800, "learning_rate": 0.05,
+    default_params = {**_TreeModel.default_params, "n_estimators": 3000, "learning_rate": 0.05,
                       "num_leaves": 31, "subsample": 0.8, "subsample_freq": 1, "colsample_bytree": 0.5,
                       "min_child_samples": 20, "early_stopping_rounds": 50, "n_jobs": -1}
 
@@ -68,7 +68,7 @@ class LGBMModel(_TreeModel):
 
 class XGBModel(_TreeModel):
     name = "xgboost"
-    default_params = {**_TreeModel.default_params, "n_estimators": 1000, "learning_rate": 0.05, "max_depth": 6,
+    default_params = {**_TreeModel.default_params, "n_estimators": 3000, "learning_rate": 0.05, "max_depth": 6,
                       "subsample": 0.8, "colsample_bytree": 0.5, "min_child_weight": 1.0,
                       "early_stopping_rounds": 50, "device": "auto", "n_jobs": -1}
 
