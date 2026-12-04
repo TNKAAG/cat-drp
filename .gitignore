@@ -1,6 +1,7 @@
-data/
-cache/
-results/
+# local data and outputs (anchored to the repo root so src/catdrp/data/ is NOT ignored)
+/data/
+/cache/
+/results/
 *.parquet
 __pycache__/
 *.egg-info/
