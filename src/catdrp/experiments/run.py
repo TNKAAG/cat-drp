@@ -81,8 +81,9 @@ def iter_splits(bench, complete: pd.DataFrame, exp: dict):
 def _strata(df: pd.DataFrame, train: pd.DataFrame) -> dict[str, pd.DataFrame]:
     cin = df["cell"].isin(set(train["cell"]))
     din = df["drug"].isin(set(train["drug"]))
-    return {"all": df, "new_cells": df[~cin], "new_drugs": df[~din], "new_cells_and_drugs": df[~cin & ~din],
-            "seen_cells_and_drugs": df[cin & din]}
+    return {"all": df, "new_cells": df[~cin], "new_drugs": df[~din],
+            "new_cells_seen_drugs": df[~cin & din],      # fair cross-study test for drugs the model knows
+            "new_cells_and_drugs": df[~cin & ~din], "seen_cells_and_drugs": df[cin & din]}
 
 
 # ----------------------------------------------------------------------------- main
@@ -112,6 +113,10 @@ def run(cfg: dict, models: list[str] | None = None) -> pd.DataFrame:
             if exp.get("debug_max_pairs"):
                 tp = tp.sample(min(len(tp), exp["debug_max_pairs"]), random_state=0)
             eval_sets[f"{t}:all"] = tp
+        sdir = out_dir / "split_ids"
+        sdir.mkdir(exist_ok=True)
+        for part, df_ in (("train", tr), ("val", va), ("test", te)):
+            pd.Series(sorted(df_["cell"].unique())).to_csv(sdir / f"{split_name}_{part}_cells.txt", index=False, header=False)
         store = bench.build_store(tr, [tr, va, *eval_sets.values()])
         check_fit_cells(store.fit_cells, tr)
         if exp.get("split", {}).get("scheme") == "cell_blind":
