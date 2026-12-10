@@ -87,6 +87,14 @@ python -m catdrp.experiments.run --config configs/cell_blind.yaml --set experime
 bash scripts/run_baselines.sh
 ```
 
+Thesis 1 preliminary results (audit, GDSCv2-CTRPv2 concordance panel, full strata on the cell-blind run,
+reverse direction, label-budget curve) in one fail-soft run; writes `results/thesis1_batch/batch_output.txt`:
+
+```bash
+pip install matplotlib   # for the figures
+python scripts/thesis1_batch.py
+```
+
 Any config key can be overridden with `--set key.subkey=value`. Each run writes to
 `results/<experiment.name>/`:
 
